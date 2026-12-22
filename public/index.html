@@ -146,6 +146,8 @@ a.btn{text-decoration:none}
 .tile .badge.done{background:var(--mauve);color:#fff}
 .tile-wide{grid-column:1/-1;min-height:120px;flex-direction:row;align-items:center;justify-content:space-between;color:var(--ink);background:linear-gradient(120deg,#f6e7dd,#eee3ee)}
 .tile-wide::before{display:none}
+.tile-shihu{grid-column:1/-1;min-height:176px;text-decoration:none}
+.task-link{display:inline-flex;align-items:center;justify-content:center;color:inherit;text-decoration:none}
 .tile-wide .tw-copy{display:grid;gap:2px}
 .tile-wide small{color:var(--sub)}
 .tile-wide .gift{font-family:var(--latin);font-size:30px;font-weight:600;color:var(--rose);line-height:1}
@@ -792,6 +794,7 @@ const CONFIG = {
   lineMessage: '我要預約',
   googleReviewUrl: 'https://search.google.com/local/writereview?placeid=ChIJvc73JMdbbDQR87_edx0nUsE', // 直接打開寫評論視窗
   googleMapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJvc73JMdbbDQR87_edx0nUsE',
+  shihuOpen: false,          // 心心石滬：改成 true 就對所有客人開放；false 時只有用 /?shihu=1 打開過的手機看得到
   staffName: '子翎老師',
   inviteBase: location.origin+'/?ref='
 };
@@ -804,6 +807,9 @@ const TASKS = [
   {id:'game', name:'玩一局香氣翻牌', desc:'配對漢芳療產品和香氣，順便認識它們', fish:2, go:'play', icon:'<rect x="3.5" y="5" width="7.5" height="11" rx="1.5"/><rect x="13" y="8" width="7.5" height="11" rx="1.5"/><path d="M7.2 9.2l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.5.8.3-1.7-1.2-1.2 1.7-.2z"/>'},
   {id:'oil', name:'今天有做居家保養', desc:'不知道怎麼做？先看芯彤的示範影片', fish:1, icon:'<path d="M12 3c3.6 4.5 6 7.9 6 11a6 6 0 0 1-12 0c0-3.1 2.4-6.5 6-11Z"/>'}
 ];
+/* 心心石滬：試玩開關。/?shihu=1 打開、/?shihu=0 關掉 */
+const SHIHU=(()=>{try{const q=new URLSearchParams(location.search).get('shihu');if(q!==null)localStorage.setItem('hc-shihu',q==='1'?'1':'0');return CONFIG.shihuOpen||localStorage.getItem('hc-shihu')==='1'}catch(e){return CONFIG.shihuOpen}})();
+if(SHIHU)TASKS.push({id:'walk', name:'去石滬散步', desc:'上島做一件小事就好，釣魚、撿貝殼、躺一下都算', fish:1, href:'/shihu/', icon:'<path d="M12 20C5.5 15.5 3.5 12 3.5 9a4.2 4.2 0 0 1 8.5-1.2A4.2 4.2 0 0 1 20.5 9c0 3-2 6.5-8.5 11Z"/><path d="M7.5 12c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0"/>'});
 const DAILY_FISH_MAX = TASKS.reduce((s,t)=>s+t.fish,0);
 
 /* 七大脈輪 × 精油 × 漢方香氣
@@ -1186,6 +1192,7 @@ function taskState(t){
   if(t.id==='breath')return d.breathDone?'ready':'todo';
   if(t.id==='oil')return d.oilDone?'ready':'todo';
   if(t.id==='game')return d.gameDone?'ready':'todo';
+  if(t.id==='walk'){try{return localStorage.getItem('shihu-walk')===dayKey()?'ready':'todo'}catch(e){return 'todo'}}
   return 'todo';
 }
 async function claim(id,fromEl){
@@ -1390,6 +1397,8 @@ function newReview(){let t='',i=0;do{t=genReview();i++}while(t===RV.text&&i<12);
 const ROUTES=['home','cards','tasks','cat','coins','invite','review','play','mom','badges','articles'];
 let route='home';
 function go(r){if(!ROUTES.includes(r))r='home';if(r!=='articles')articleId=null;if(r!=='mom'){momDay=null;momMonth=null}if(location.hash!=='#'+r)history.replaceState(null,'','#'+r);route=r;render(true)}
+/* 從石滬按上一頁回來時，重新整理任務狀態 */
+window.addEventListener('pageshow',e=>{if(e.persisted)render()});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ROUTES.includes(h)&&h!==route){route=h;render(true)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go)}});
 
@@ -1442,6 +1451,7 @@ function viewHome(){
         <button class="tile" data-go="cat"><img src="${petImg('rest')}" alt="" loading="lazy"><span class="badge">${S.fish} 條待餵</span><b>貓咪小屋</b><small>摸摸牠、餵小魚乾</small></button>
         <button class="tile" data-go="play"><img src="${petImg('oil')}" alt="" loading="lazy"><span class="badge ${today().gameDone?'done':''}">${today().gameDone?'今日已玩':'1 分鐘小遊戲'}</span><b>香氣翻牌</b><small>配對漢芳療的香氣</small></button>
         <button class="tile" data-go="mom"><img src="${petImg('globe')}" alt="" loading="lazy"><span class="badge">${today().water||0} / ${S.waterGoal||8} 杯水</span><b>芯情調色盤</b><small>心情・日記・喝水</small></button>
+        ${SHIHU?`<a class="tile tile-shihu" href="/shihu/"><img src="assets/shihu.webp" alt="" loading="lazy"><span class="badge ${today().tasks.walk?'done':''}">${today().tasks.walk?'今天散步過了':'新的小島'}</span><b>去石滬走走</b><small>釣魚、挖冰、聽婆婆說故事</small></a>`:''}
         <button class="tile tile-wide badge-tile" data-go="badges"><span class="tw-copy"><b>本月徽章</b><small>已獲得 ${monthBadges().filter(b=>b.done).length} / ${BADGES.length} 枚・每枚送 ${BADGE_REWARD_FISH} 條小魚乾</small></span><span class="mini-medals">${monthBadges().map(b=>medalSvg(b,30)).join('')}</span></button>
         <button class="tile tile-wide" data-go="articles"><span class="tw-copy"><b>保養小教室</b><small>芯彤寫給妳的保養觀念和小知識</small></span><span class="gift" style="font-size:22px">${ARTICLES.length} 篇</span></button>
         <button class="tile tile-wide" data-go="review"><span class="tw-copy"><b>寫下這次的體驗心得</b><small>勾選感受，小幫手幫妳整理成評論</small></span><span class="gift" style="font-size:24px">✎</span></button>
@@ -1532,6 +1542,7 @@ function viewTasks(){
         : st==='ready'?`<button class="task-btn claim" data-claim="${t.id}">領取</button>`
         : t.id==='oil'?`<span class="btn-pair"><button class="task-btn" data-video="general">看示範</button><button class="task-btn" data-oil>我做好了</button></span>`
         : t.id==='breath'?`<button class="task-btn" data-breath>開始</button>`
+        : t.href?`<a class="task-btn task-link" href="${t.href}">去走走</a>`
         : `<button class="task-btn" data-go="${t.go}">${({cards:'去抽牌',cat:'去摸摸',play:'去翻牌'})[t.go]||'做任務'}</button>`;
       return `<div class="task ${st==='done'?'done':''}"><span class="ic"><svg viewBox="0 0 24 24">${t.icon}</svg></span><div><b>${t.name}</b><small>${t.desc}</small>
         <span class="reward">${fishSvg(15)} ×${t.fish}</span>${t.need&&st==='todo'?`<div class="mini-prog"><i style="width:${prog/t.need*100}%"></i></div>`:''}</div>${btn}</div>`}).join('')}</div>

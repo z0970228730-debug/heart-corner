@@ -22,6 +22,8 @@
 | `/staff.html` | 店家核銷頁（要輸入店家密碼） |
 | `/privacy.html` | 隱私權政策 |
 | `/?ref=邀請碼` | 邀請連結 |
+| `/shihu/` | 心心石滬（3D 小島遊戲） |
+| `/?shihu=1` | 在這支手機打開石滬試玩（`/?shihu=0` 關掉） |
 
 ## 第一次上線步驟
 
@@ -59,3 +61,10 @@
 ## 調整規則
 芯幣價值、轉盤機率、任務獎勵、折價券門檻等數字，都在 `netlify/functions/api.mjs` 最上面的 `RULES`。
 網頁上顯示的同一組數字在 `public/index.html` 的 `CONFIG` 與 `WHEEL`，兩邊要一起改。
+
+## 心心石滬
+- 遊戲檔案在 `public/shihu/`，進度只存在客人自己的手機
+- 要對所有客人開放：把 `public/index.html` 的 `CONFIG.shihuOpen` 改成 `true`
+- 在島上做一件小事，手機會記下 `shihu-walk`，每日任務「去石滬散步」就能領 1 條小魚乾；每天限領一次由伺服器控管
+- 遊戲裡的珍珠不能換芯幣
+- 馬公地圖資料：© OpenStreetMap 貢獻者、Overture Maps Foundation（ODbL）

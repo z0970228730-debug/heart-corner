@@ -9,7 +9,7 @@ export const config = { path: '/api/*' };
 const RULES = {
   coinLifeDays: 365,
   bowlCap: 30,
-  tasks: { checkin: 1, draw: 1, breath: 2, pet: 1, game: 2, oil: 1 },
+  tasks: { checkin: 1, draw: 1, breath: 2, pet: 1, game: 2, oil: 1, walk: 1 },
   streakBonusFish: 3,
   redeemOptions: [20, 40, 60],         // 芯幣
   coinValueNTD: 5,
